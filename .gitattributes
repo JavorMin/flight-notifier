@@ -1,0 +1,2 @@
+/app/gradlew text eol=lf
+/app/src/main/assets/leaflet.* -text

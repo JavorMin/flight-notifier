@@ -1,0 +1,6 @@
+<resources>
+    <!-- Dark, so that the window behind the screens and the phone's own dialogs (the clock for Quiet hours) match -->
+    <style name="Midnight" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/night</item>
+    </style>
+</resources>

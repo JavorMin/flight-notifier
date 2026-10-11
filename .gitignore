@@ -1,0 +1,12 @@
+recordings/
+__pycache__/
+app/build/
+app/.gradle/
+app/.kotlin/
+app/local.properties
+.idea/
+*.iml
+.claude/
+.scratch/
+*.md
+!README.md

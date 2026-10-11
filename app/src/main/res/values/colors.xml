@@ -1,0 +1,4 @@
+<resources>
+    <!-- The Midnight palette (colorhunt.co/palette/0107360d1c4222396ffcf1d0); Theme.kt has it for the screens -->
+    <color name="night">#010736</color>
+</resources>
