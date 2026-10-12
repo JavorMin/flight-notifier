@@ -5,6 +5,7 @@ import java.text.Normalizer
 import java.util.Locale
 import kotlin.math.asin
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
 
@@ -19,12 +20,9 @@ class Airport(
     val codes = listOfNotNull(iata, icao).distinct()
     val nameAndCity = " " + plain("$name ${city.orEmpty()}")  // as a search compares them; each word after a space
 
-    /** "London, United Kingdom · LGW EGKK" */
-    val where get() = listOfNotNull(
-        listOfNotNull(city, Locale.Builder().setRegion(country).build().getDisplayCountry(Locale.ENGLISH))
-            .joinToString(", "),
-        codes.joinToString(" ").ifEmpty { null },
-    ).joinToString(" · ")
+    /** "London, United Kingdom" */
+    val where get() = listOfNotNull(city, Locale.Builder().setRegion(country).build().getDisplayCountry(Locale.ENGLISH))
+        .joinToString(", ")
 }
 
 /**
@@ -61,6 +59,43 @@ object Airports {
 
     fun nearest(airports: List<Airport>, home: LatLon) =
         airports.map { it to km(it.at, home) }.sortedBy { it.second }.take(5).map { it.first }
+}
+
+/**
+ * What the Airport chooser lists below its search box: [heading] over the [rows], each an airport and its place, or
+ * [noMatch] when a search finds nothing.
+ */
+class AirportList(val heading: String?, val rows: List<Pair<Airport, String>>, val noMatch: String? = null)
+
+/**
+ * The Airport chooser's suggestions from [airports]. Distances are from [home] if set, otherwise from [here], where the
+ * phone is once found: the phone's location only stands in for Home on this screen.
+ */
+class AirportSuggestions(private val airports: List<Airport>, private val home: LatLon?, private val here: LatLon?) {
+    private val from = home ?: here
+    private val fromName = if (home != null) "Home" else "you"
+
+    /** "London, United Kingdom · 10 km from Home"; the codes go in their own badge. */
+    fun place(a: Airport) = a.where + from?.let {
+        " · %,d km from %s".format(km(a.at, it).roundToInt(), fromName)
+    }.orEmpty()
+
+    /**
+     * What to list for [query], or null when there is nothing to list. With an Airport [chosen], the list shows only
+     * while [searching] (the search box has focus), except that once the resident asked for the airports near the
+     * phone ([nearYou]) before Home is set, they stay listed, so that the chosen Airport can still be changed.
+     */
+    fun list(query: String, searching: Boolean, chosen: Airport?, nearYou: Boolean): AirportList? {
+        if (!searching && chosen != null && (home != null || !nearYou)) return null
+        if (query.isNotBlank()) {
+            val found = Airports.search(airports, query)
+            return AirportList(null, found.map { it to place(it) },
+                if (found.isEmpty()) "No airport found. Try its city or its code." else null)
+        }
+        val point = from ?: return null
+        return AirportList("NEAREST TO ${fromName.uppercase()}",
+            Airports.nearest(airports, point).map { it to place(it) })
+    }
 }
 
 /** How far from Home an Airport can be before its Landings are above the Ceiling wherever they come within Range. */

@@ -61,7 +61,6 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -580,33 +579,14 @@ private fun AirportChooser(
     var here by remember { mutableStateOf<LatLon?>(null) }  // where the phone is, once found
     var nearYou by remember { mutableStateOf(false) }  // the resident asked for airports near the phone
     var message by remember { mutableStateOf<String?>(null) }
-    // Stops asking for the location, as Home's chooser does, so that GPS is not left on
-    var stopLocating by remember { mutableStateOf({}) }
-    DisposableEffect(Unit) { onDispose { stopLocating() } }
     val focus = LocalFocusManager.current
     val small = MaterialTheme.typography.bodySmall
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val from = home ?: here  // where the nearest airports, and the distances shown, are measured from
-    // "London, United Kingdom · 10 km from Home": the codes go in their own badge
-    fun place(a: Airport) = a.where.substringBefore(" · ") + from?.let {
-        " · %,d km from %s".format(km(a.at, it).roundToInt(), if (home != null) "Home" else "you")
-    }.orEmpty()
+    val suggestions = AirportSuggestions(airports, home, here)
     // Any fix will do, however rough or old: a few kilometres do not change which airports are nearest
-    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        if (it.values.none { granted -> granted }) {
-            message = "Without location access, search by name, city or code."
-            return@rememberLauncherForActivityResult
-        }
-        val stop = findLocation(context) { found ->
-            val known = found ?: lastLocation(context)
-            if (known != null) here = LatLon(known.latitude, known.longitude)
-            message = if (known == null) "Could not find your location. Search by name, city or code." else null
-        }
-        if (stop == null) message = "Location is off on this phone. Search by name, city or code."
-        else {
-            stopLocating = stop
-            message = "Finding your location…"
-        }
+    val askLocation = rememberAskLocation("search by name, city or code", { message = it }) { found, _ ->
+        here = LatLon(found.latitude, found.longitude)
+        message = null
     }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -614,7 +594,7 @@ private fun AirportChooser(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Airport", style = small, color = muted)
             Text(chosen?.name ?: "Not chosen yet", style = MaterialTheme.typography.titleMedium)
-            chosen?.let { Text(place(it), style = small, color = muted) }
+            chosen?.let { Text(suggestions.place(it), style = small, color = muted) }
         }
         chosen?.codes?.firstOrNull()?.let { Code(it, Steel) }
     }
@@ -635,25 +615,18 @@ private fun AirportChooser(
             nearYou = true
             here = null  // so that a failed second try does not leave the first one's airports
             focus.clearFocus()
-            stopLocating()  // a second tap starts afresh
-            askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+            askLocation()
         }) { Text("Use my location") }
         // There from the tap, so that TalkBack reads each message aloud as it changes
         if (nearYou) Text(message.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = small,
             color = muted)
     }
-    // Once asked for, the airports near the phone stay listed, so that an Airport already chosen can still be changed
-    if (!enabled || !searching && chosen != null && (home != null || !nearYou)) return@Column
-    val found = when {
-        query.isNotBlank() -> Airports.search(airports, query)
-        from != null -> Airports.nearest(airports, from)
-        else -> emptyList()
-    }
-    if (query.isNotBlank()) {
-        if (found.isEmpty()) Text("No airport found. Try its city or its code.", style = small, color = muted)
-    } else if (from != null) Text(if (home != null) "NEAREST TO HOME" else "NEAREST TO YOU",
-        Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = muted)
-    for (a in found) Row(
+    if (!enabled) return@Column
+    val list = suggestions.list(query, searching, chosen, nearYou) ?: return@Column
+    list.noMatch?.let { Text(it, style = small, color = muted) }
+    list.heading?.let { Text(it, Modifier.padding(top = 8.dp).semantics { heading() },
+        style = MaterialTheme.typography.labelMedium, color = muted) }
+    for ((a, place) in list.rows) Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
             onChoose(a)
             query = ""
@@ -665,7 +638,7 @@ private fun AirportChooser(
         Box(Modifier.size(36.dp).background(Steel, RoundedCornerShape(10.dp)), Alignment.Center) { Plane(45f, 18.dp) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(a.name)
-            Text(place(a), style = small, color = muted)
+            Text(place, style = small, color = muted)
         }
         a.codes.firstOrNull()?.let { Code(it, null) }
     }

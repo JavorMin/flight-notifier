@@ -68,43 +68,21 @@ fun HomeChooser(home: LatLon?, airport: Airport?, enabled: Boolean, onSet: (LatL
         val scope = rememberCoroutineScope()
         var address by remember { mutableStateOf("") }
         var message by remember { mutableStateOf<String?>(null) }
-        // Stops asking for the location; called when the resident leaves for the map, so that a late answer cannot
-        // replace a Home set there
-        var stopLocating by remember { mutableStateOf({}) }
-        DisposableEffect(Unit) { onDispose { stopLocating() } }
         val small = MaterialTheme.typography.bodySmall
 
-        fun located(found: Location?) {
-            // With approximate access Android renews the location only every 10 minutes, so a fresh one rarely
-            // comes; indoors GPS may not answer either. The last one the phone knew, however old, still opens the map
-            val known = found ?: lastLocation(context)
-            message = when {
-                known == null -> "Could not find your location. Try again, or set Home by address or on the map."
-                found != null && found.hasAccuracy() && found.accuracy <= Tuning.HOME_ACCURACY_M -> {
-                    onSet(LatLon(found.latitude, found.longitude))
-                    "Home is set to where the phone is now."
-                }
-                else -> {
-                    val within = if (found?.hasAccuracy() == true)
-                        " (to within about %,d m)".format(found.accuracy.roundToInt()) else ""
-                    val where = if (found != null) "The phone knows only roughly where it is$within."
-                        else "This is where the phone last knew it was."
-                    onMap(MapRequest(LatLon(known.latitude, known.longitude), 13,
-                        "$where Move the map so that the pin is on your Home."))
-                    null
-                }
-            }
-        }
-        val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            if (it.values.none { granted -> granted }) {
-                message = "Without location access, set Home by address or on the map."
-                return@rememberLauncherForActivityResult
-            }
-            val stop = findLocation(context, ::located)
-            if (stop == null) message = "Location is off on this phone. Turn it on, or set Home by address or on the map."
-            else {
-                stopLocating = stop
-                message = "Finding your location…"
+        // The last location the phone knew, however old, still opens the map
+        val askLocation = rememberAskLocation("set Home by address or on the map", { message = it }) { found, fresh ->
+            message = if (fresh && found.hasAccuracy() && found.accuracy <= Tuning.HOME_ACCURACY_M) {
+                onSet(LatLon(found.latitude, found.longitude))
+                "Home is set to where the phone is now."
+            } else {
+                val within = if (fresh && found.hasAccuracy())
+                    " (to within about %,d m)".format(found.accuracy.roundToInt()) else ""
+                val where = if (fresh) "The phone knows only roughly where it is$within."
+                    else "This is where the phone last knew it was."
+                onMap(MapRequest(LatLon(found.latitude, found.longitude), 13,
+                    "$where Move the map so that the pin is on your Home."))
+                null
             }
         }
         fun lookUpAddress() {
@@ -147,9 +125,7 @@ fun HomeChooser(home: LatLon?, airport: Airport?, enabled: Boolean, onSet: (LatL
         }
         if (!enabled) return@Column
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = {
-                askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
-            }) { Text("Use my location") }
+            OutlinedButton(onClick = askLocation) { Text("Use my location") }
             OutlinedButton(onClick = {
                 onMap(if (home != null) MapRequest(home, 15, "Move the map so that the pin is on your Home.")
                     else MapRequest(airport?.at, if (airport != null) 11 else 2, "Find your Home and move the map so" +
@@ -170,13 +146,50 @@ fun HomeChooser(home: LatLon?, airport: Airport?, enabled: Boolean, onSet: (LatL
     }
 
 /**
+ * The phone's location, for the "Use my location" buttons. The returned function asks for location access, only while
+ * the app is in use, then for the location; asking again, or leaving the screen, stops the previous ask, so that GPS is
+ * not left on and a late answer cannot overtake. [say] gets each message to show; those that fail end with [otherwise],
+ * what the resident can do instead. [found] gets the new location, or else the last one the phone knew (not [fresh]):
+ * with approximate access Android renews the location only every 10 minutes, so a fresh one rarely comes, and indoors
+ * GPS may not answer either.
+ */
+@Composable
+fun rememberAskLocation(
+    otherwise: String, say: (String?) -> Unit, found: (Location, fresh: Boolean) -> Unit,
+): () -> Unit {
+    val context = LocalContext.current
+    var stopLocating by remember { mutableStateOf({}) }
+    DisposableEffect(Unit) { onDispose { stopLocating() } }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (it.values.none { granted -> granted }) {
+            say("Without location access, $otherwise.")
+            return@rememberLauncherForActivityResult
+        }
+        val stop = findLocation(context) { new ->
+            val known = new ?: lastLocation(context)
+            if (known == null) say("Could not find your location. Try again, or $otherwise.")
+            else found(known, new != null)
+        }
+        if (stop == null) say("Location is off on this phone. Turn it on, or $otherwise.")
+        else {
+            stopLocating = stop
+            say("Finding your location…")
+        }
+    }
+    return {
+        stopLocating()
+        ask.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+}
+
+/**
  * Asks every location source the resident allowed for the phone's current location at once, and hands the first
  * answer to [found] on the main thread, or null if none came within 30 s. Asking only one would miss: the phone's
  * "fused" source does not use GPS for such a request, and phones without Google's services may have no other but
  * GPS. Returns what stops asking, or null if location is switched off. Needs location access.
  */
 @SuppressLint("MissingPermission")
-fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? {
+private fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? {
     val manager = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val providers = manager.getProviders(true) - LocationManager.PASSIVE_PROVIDER
     if (providers.isEmpty()) return null
@@ -196,7 +209,7 @@ fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? {
 
 /** The newest location the phone knows from the sources the resident allowed, however old, or null. */
 @SuppressLint("MissingPermission")
-fun lastLocation(c: Context): Location? {
+private fun lastLocation(c: Context): Location? {
     val manager = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     return manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
         .maxByOrNull { it.elapsedRealtimeNanos }
