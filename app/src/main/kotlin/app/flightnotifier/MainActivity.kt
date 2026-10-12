@@ -18,6 +18,8 @@ import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
@@ -623,11 +625,15 @@ private fun AirportChooser(
     }
     if (!enabled) return@Column
     val list = suggestions.list(query, searching, chosen, nearYou) ?: return@Column
+    // The keyboard covers what is below the search box, so the first result is scrolled up into view while typing
+    val firstResult = remember { BringIntoViewRequester() }
+    LaunchedEffect(list.rows.firstOrNull()?.first) { if (query.isNotBlank()) firstResult.bringIntoView() }
     list.noMatch?.let { Text(it, style = small, color = muted) }
     list.heading?.let { Text(it, Modifier.padding(top = 8.dp).semantics { heading() },
         style = MaterialTheme.typography.labelMedium, color = muted) }
     for ((a, place) in list.rows) Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
+        (if (a == list.rows[0].first) Modifier.bringIntoViewRequester(firstResult) else Modifier)
+            .fillMaxWidth().heightIn(min = 56.dp).clickable {
             onChoose(a)
             query = ""
             focus.clearFocus()
