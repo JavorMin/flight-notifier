@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JavorMin/flight-notifier/releases/latest/download/FlightNotifier.apk"><img src="https://img.shields.io/badge/Download%20APK-v0.1-FCF1D0?style=for-the-badge&logo=android&logoColor=010736&labelColor=FCF1D0&color=22396F" alt="Download the APK" height="40"></a>
+  <a href="https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk"><img src="https://img.shields.io/badge/Download%20APK-v0.1-FCF1D0?style=for-the-badge&logo=android&logoColor=010736&labelColor=FCF1D0&color=22396F" alt="Download the APK" height="40"></a>
 </p>
 
 <p align="center">
@@ -162,7 +162,7 @@ Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 p
 
 ## 📥 Download and install
 
-1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/releases/latest/download/FlightNotifier.apk)** (12.9 MB, Android 6 or newer) from the [latest release](https://github.com/JavorMin/flight-notifier/releases/latest).
+1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk)** (12.5 MB, Android 6 or newer) from the [`apk/`](apk/) folder of this repository.
 2. Open it, and allow installs from this source when Android asks.
 3. In the app: allow notifications, set Home and the Airport, and turn Alerts on.
 4. Tap **Let it run in the background**, so Android doesn't stop the app while the screen is off.
