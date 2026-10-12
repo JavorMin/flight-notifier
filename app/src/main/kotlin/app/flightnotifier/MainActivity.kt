@@ -25,7 +25,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -59,6 +61,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -560,8 +563,9 @@ private fun StepSlider(
 
 /**
  * The chosen Airport, with a warning when it is more than [farKm] from [home], too far to give Alerts, and a search by
- * name, city or code. An empty search, or no Airport chosen yet, suggests the airports nearest [home]. Only while
- * [enabled].
+ * name, city or code. An empty search, or no Airport chosen yet, suggests the airports nearest [home]; before Home is
+ * set, nearest the phone, once the resident asks for that. The phone's location is kept only on this screen: it never
+ * sets Home or is saved. Only while [enabled].
  */
 @Composable
 private fun AirportChooser(
@@ -573,12 +577,37 @@ private fun AirportChooser(
     val airports = remember { Airports.all(context) }
     var query by remember { mutableStateOf("") }
     var searching by remember { mutableStateOf(false) }
+    var here by remember { mutableStateOf<LatLon?>(null) }  // where the phone is, once found
+    var nearYou by remember { mutableStateOf(false) }  // the resident asked for airports near the phone
+    var message by remember { mutableStateOf<String?>(null) }
+    // Stops asking for the location, as Home's chooser does, so that GPS is not left on
+    var stopLocating by remember { mutableStateOf({}) }
+    DisposableEffect(Unit) { onDispose { stopLocating() } }
     val focus = LocalFocusManager.current
     val small = MaterialTheme.typography.bodySmall
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val from = home ?: here  // where the nearest airports, and the distances shown, are measured from
     // "London, United Kingdom · 10 km from Home": the codes go in their own badge
-    fun place(a: Airport) = a.where.substringBefore(" · ") +
-        home?.let { " · %,d km from Home".format(km(a.at, it).roundToInt()) }.orEmpty()
+    fun place(a: Airport) = a.where.substringBefore(" · ") + from?.let {
+        " · %,d km from %s".format(km(a.at, it).roundToInt(), if (home != null) "Home" else "you")
+    }.orEmpty()
+    // Any fix will do, however rough or old: a few kilometres do not change which airports are nearest
+    val askLocation = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        if (it.values.none { granted -> granted }) {
+            message = "Without location access, search by name, city or code."
+            return@rememberLauncherForActivityResult
+        }
+        val stop = findLocation(context) { found ->
+            val known = found ?: lastLocation(context)
+            if (known != null) here = LatLon(known.latitude, known.longitude)
+            message = if (known == null) "Could not find your location. Search by name, city or code." else null
+        }
+        if (stop == null) message = "Location is off on this phone. Search by name, city or code."
+        else {
+            stopLocating = stop
+            message = "Finding your location…"
+        }
+    }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         Plane(90f)
@@ -601,19 +630,29 @@ private fun AirportChooser(
         singleLine = true,
         modifier = Modifier.fillMaxWidth().onFocusChanged { searching = it.isFocused },
     )
-    if (!enabled || !searching && chosen != null) return@Column
+    if (enabled && home == null && query.isBlank()) {
+        OutlinedButton(onClick = {
+            nearYou = true
+            here = null  // so that a failed second try does not leave the first one's airports
+            focus.clearFocus()
+            stopLocating()  // a second tap starts afresh
+            askLocation.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+        }) { Text("Use my location") }
+        // There from the tap, so that TalkBack reads each message aloud as it changes
+        if (nearYou) Text(message.orEmpty(), Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = small,
+            color = muted)
+    }
+    // Once asked for, the airports near the phone stay listed, so that an Airport already chosen can still be changed
+    if (!enabled || !searching && chosen != null && (home != null || !nearYou)) return@Column
     val found = when {
         query.isNotBlank() -> Airports.search(airports, query)
-        home != null -> Airports.nearest(airports, home)
+        from != null -> Airports.nearest(airports, from)
         else -> emptyList()
     }
-    when {
-        query.isNotBlank() -> if (found.isEmpty()) Text("No airport found. Try its city or its code.", style = small,
-            color = muted)
-        home == null -> Text("Set Home to see the airports nearest to it.", style = small, color = muted)
-        else -> Text("NEAREST TO HOME", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.labelMedium,
-            color = muted)
-    }
+    if (query.isNotBlank()) {
+        if (found.isEmpty()) Text("No airport found. Try its city or its code.", style = small, color = muted)
+    } else if (from != null) Text(if (home != null) "NEAREST TO HOME" else "NEAREST TO YOU",
+        Modifier.padding(top = 8.dp).semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = muted)
     for (a in found) Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable {
             onChoose(a)

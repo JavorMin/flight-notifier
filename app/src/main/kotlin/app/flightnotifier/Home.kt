@@ -176,7 +176,7 @@ fun HomeChooser(home: LatLon?, airport: Airport?, enabled: Boolean, onSet: (LatL
  * GPS. Returns what stops asking, or null if location is switched off. Needs location access.
  */
 @SuppressLint("MissingPermission")
-private fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? {
+fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? {
     val manager = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     val providers = manager.getProviders(true) - LocationManager.PASSIVE_PROVIDER
     if (providers.isEmpty()) return null
@@ -196,7 +196,7 @@ private fun findLocation(c: Context, found: (Location?) -> Unit): (() -> Unit)? 
 
 /** The newest location the phone knows from the sources the resident allowed, however old, or null. */
 @SuppressLint("MissingPermission")
-private fun lastLocation(c: Context): Location? {
+fun lastLocation(c: Context): Location? {
     val manager = c.getSystemService(Context.LOCATION_SERVICE) as LocationManager
     return manager.getProviders(true).mapNotNull { manager.getLastKnownLocation(it) }
         .maxByOrNull { it.elapsedRealtimeNanos }
