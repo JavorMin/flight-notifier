@@ -202,7 +202,7 @@ Dependencies: Jetpack Compose (Material 3), `activity-compose` and `androidx.cor
 ## 🧪 Tests
 
 ```sh
-cd app && ./gradlew testDebugUnitTest      # 39 tests
+cd app && ./gradlew testDebugUnitTest      # 43 tests
 cd tools && python -m unittest              # 11 tests
 ```
 
@@ -212,6 +212,7 @@ cd tools && python -m unittest              # 11 tests
 | `AccuracyTest` | Replays real Gatwick traffic; fails if accuracy drops |
 | `DiagnosticLogTest` | Predicted against actual Pass times in the log |
 | `FarAirportTest` | The warning for an Airport too far from Home |
+| `NearestAirportsTest` | The nearest Airports to a point, and the km between two points |
 | `Fr24DataTest` | Parsing Flightradar24 answers |
 | `QuietHoursTest` | When Quiet hours end |
 

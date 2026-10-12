@@ -1,9 +1,12 @@
 package app.flightnotifier
 
 import android.content.Context
-import android.location.Location
 import java.text.Normalizer
 import java.util.Locale
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.sin
+import kotlin.math.sqrt
 
 /**
  * One airport in the bundled list. [id] is what the settings save; [icao] and [iata] are its codes, if any; [country]
@@ -63,7 +66,14 @@ object Airports {
 /** How far from Home an Airport can be before its Landings are above the Ceiling wherever they come within Range. */
 fun farAirportKm(s: AlertSettings) = s.ceilingM / Tuning.FAR_AIRPORT_M_PER_KM + s.rangeKm
 
-fun km(a: LatLon, b: LatLon) = FloatArray(1).also { Location.distanceBetween(a.lat, a.lon, b.lat, b.lon, it) }[0] / 1000.0
+/** Great-circle (haversine) distance; within 0.5% of the WGS84 ellipsoid, and plain Kotlin so JVM tests can run it. */
+fun km(a: LatLon, b: LatLon): Double {
+    fun hav(deg: Double) = sin(Math.toRadians(deg) / 2).let { it * it }
+    val h = hav(b.lat - a.lat) + cos(Math.toRadians(a.lat)) * cos(Math.toRadians(b.lat)) * hav(b.lon - a.lon)
+    return 2 * EARTH_KM * asin(sqrt(h))
+}
+
+private const val EARTH_KM = 6371.0  // mean radius
 
 /** Lower case without accents, so that "zurich" finds "Zürich". */
 private fun plain(s: String) = Normalizer.normalize(s, Normalizer.Form.NFD).replace(ACCENTS, "").lowercase(Locale.ROOT)
