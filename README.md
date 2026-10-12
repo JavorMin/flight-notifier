@@ -58,7 +58,7 @@ All taken on an Android 16 emulator against live London Gatwick traffic. The Ale
   </tr>
   <tr>
     <td align="center"><b>Your choice of details</b><br><sub>Plus Quiet hours and Wi-Fi only</sub></td>
-    <td align="center"><b>6,146 airports</b><br><sub>Search by name, city or code</sub></td>
+    <td align="center"><b>6,146 airports</b><br><sub>Search by name, city or code, or list those nearest you</sub></td>
     <td align="center"><b>Home three ways</b><br><sub>GPS, address, or a pin on the map</sub></td>
     <td></td>
   </tr>
@@ -154,7 +154,7 @@ Measured by replaying 6.6 hours of recorded London Gatwick traffic through the p
 
 | | |
 |:--|:--|
-| ✅ Done | Alerts, prediction, notification, settings, airport search, Home three ways, status line, diagnostic log, Android 6 to 17 |
+| ✅ Done | Alerts, prediction, notification, settings, airport search and nearest-airport suggestions, Home three ways, status line, diagnostic log, Android 6 to 17 |
 | 🔄 In progress | A full day in the background on a real phone · Flightradar24 checks that need a paid key |
 | ⏳ Next | Validation at the resident's own Airport, and hand-over |
 
@@ -202,7 +202,7 @@ Dependencies: Jetpack Compose (Material 3), `activity-compose` and `androidx.cor
 ## 🧪 Tests
 
 ```sh
-cd app && ./gradlew testDebugUnitTest      # 43 tests
+cd app && ./gradlew testDebugUnitTest      # 49 tests
 cd tools && python -m unittest              # 11 tests
 ```
 
@@ -212,7 +212,7 @@ cd tools && python -m unittest              # 11 tests
 | `AccuracyTest` | Replays real Gatwick traffic; fails if accuracy drops |
 | `DiagnosticLogTest` | Predicted against actual Pass times in the log |
 | `FarAirportTest` | The warning for an Airport too far from Home |
-| `NearestAirportsTest` | The nearest Airports to a point, and the km between two points |
+| `AirportSuggestionsTest` | What the Airport chooser lists: the nearest Airports to Home or the phone, search results, when the list closes, and the km between two points |
 | `Fr24DataTest` | Parsing Flightradar24 answers |
 | `QuietHoursTest` | When Quiet hours end |
 
@@ -242,8 +242,8 @@ app/                                  Android app (Gradle project)
     DataSources.kt                    Free (adsb.lol + adsbdb) and Flightradar24
     WatchService.kt                   Foreground service: polls, runs the engine, shows the notification
     MainActivity.kt                   Settings screen (Jetpack Compose)
-    Home.kt                           Setting Home three ways, and the map picker
-    Airports.kt                       The bundled airport list and its search
+    Home.kt                           Setting Home three ways, the shared "Use my location" flow, and the map picker
+    Airports.kt                       The bundled airport list, its search, and the Airport chooser's suggestions
     DiagnosticLog.kt                  Predicted against actual Passes, exportable as text
     Starter.kt                        Restarts after reboot, update and Quiet hours
     Tuning.kt                         Every tuning value in one place
