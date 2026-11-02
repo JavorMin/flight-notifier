@@ -17,6 +17,10 @@ import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.ColumnScope
@@ -259,10 +263,9 @@ private fun SettingsScreen() {
     val canTurnOn = remember(airport, home, fr24, key) { canWatch(context) }
     val small = MaterialTheme.typography.bodySmall
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    Column(
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
+    // The screen in three parts, which [SettingsLayout] arranges for the width: the title and status card, the tabs
+    // with their settings, and the credits
+    val status: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(Modifier.size(44.dp).background(Cream, RoundedCornerShape(14.dp)), Alignment.Center) {
                 Plane(45f, 26.dp, Night)
@@ -288,7 +291,8 @@ private fun SettingsScreen() {
                 OutlinedButton(onClick = { askToRunInBackground(context) }) { Text("Let it run in the background") }
             }
         }
-
+    }
+    val tabbed: @Composable ColumnScope.() -> Unit = {
         Segmented(Tabs, Tabs[tab], { it }, role = Role.Tab, background = Navy) { tab = Tabs.indexOf(it) }
 
         if (tab == 0) {
@@ -378,22 +382,23 @@ private fun SettingsScreen() {
             }
         }
         }
-        if (warnFr24) AlertDialog(
-            onDismissRequest = { warnFr24 = false },
-            title = { Text("Flightradar24 is a paid plan") },
-            text = { Text("It is billed to your own Flightradar24 subscription, not paid for by this app, and needs" +
-                " your own key from it. Each check uses credits for every aircraft it finds: near a busy airport" +
-                " such as London Gatwick, about 5,000 to 15,000 credits a day while Alerts are on. If Flightradar24" +
-                " stops answering, the app does not switch back to Free data by itself.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    warnFr24 = false
-                    changeFr24(true)
-                }) { Text("Switch to Flightradar24") }
-            },
-            dismissButton = { TextButton(onClick = { warnFr24 = false }) { Text("Stay on Free") } },
-        )
-
+    }
+    if (warnFr24) AlertDialog(
+        onDismissRequest = { warnFr24 = false },
+        title = { Text("Flightradar24 is a paid plan") },
+        text = { Text("It is billed to your own Flightradar24 subscription, not paid for by this app, and needs" +
+            " your own key from it. Each check uses credits for every aircraft it finds: near a busy airport" +
+            " such as London Gatwick, about 5,000 to 15,000 credits a day while Alerts are on. If Flightradar24" +
+            " stops answering, the app does not switch back to Free data by itself.") },
+        confirmButton = {
+            TextButton(onClick = {
+                warnFr24 = false
+                changeFr24(true)
+            }) { Text("Switch to Flightradar24") }
+        },
+        dismissButton = { TextButton(onClick = { warnFr24 = false }) { Text("Stay on Free") } },
+    )
+    val credits: @Composable ColumnScope.() -> Unit = {
         Column(Modifier.padding(horizontal = 4.dp)) {
             Text((if (fr24) "Aircraft data from Flightradar24." else "Aircraft data from adsb.lol, licensed under" +
                 " ODbL 1.0. Airlines and routes from adsbdb.com.") + " Airports from OurAirports, public domain." +
@@ -407,7 +412,38 @@ private fun SettingsScreen() {
                 " the timing.", style = small, color = muted)
         }
     }
+    SettingsLayout(status, tabbed, credits)
 }
+
+/**
+ * The settings screen's parts, arranged for the width. A phone: one column, as on the design canvas. A tablet held
+ * upright: the same column, kept to a readable width in the middle. A wide screen, such as a tablet held sideways:
+ * [status] and [credits] in a pane beside [tabbed], each scrolling by itself, so the status card stays in view.
+ */
+@Composable
+private fun SettingsLayout(
+    status: @Composable ColumnScope.() -> Unit,
+    tabbed: @Composable ColumnScope.() -> Unit,
+    credits: @Composable ColumnScope.() -> Unit,
+) = BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
+    if (maxWidth < 840.dp) Pane(Modifier.fillMaxWidth()) { status(); tabbed(); credits() }
+    else Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.Center) {
+        Pane(Modifier.width(400.dp)) { status(); credits() }
+        Pane(Modifier.weight(1f, fill = false)) { tabbed() }
+    }
+}
+
+/** A scrolling column of the settings screen, at most [PaneWidth] wide, in the middle of the space it is given. */
+@Composable
+private fun Pane(modifier: Modifier, content: @Composable ColumnScope.() -> Unit) = Column(
+    modifier.fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
+    horizontalAlignment = Alignment.CenterHorizontally,
+) {
+    Column(Modifier.widthIn(max = PaneWidth), verticalArrangement = Arrangement.spacedBy(20.dp), content = content)
+}
+
+/** Wide enough for every card on the design canvas; any wider and lines of text grow hard to follow. */
+private val PaneWidth = 640.dp
 
 /** The settings screen's tabs, below the status card. */
 private val Tabs = listOf("Alerts", "Data & Quiet hours")
