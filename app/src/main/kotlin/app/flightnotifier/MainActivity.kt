@@ -12,7 +12,6 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.format.DateFormat
-import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.compose.foundation.background
@@ -69,6 +68,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -214,6 +214,7 @@ private fun SettingsScreen() {
     var fr24 by remember { mutableStateOf(isFr24(context)) }
     var key by remember { mutableStateOf(savedKey(context).orEmpty()) }
     var warnFr24 by remember { mutableStateOf(false) }  // asking before switching to Flightradar24
+    var tab by rememberSaveable { mutableIntStateOf(0) }  // which of [Tabs] is shown
     val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     var mayRun by remember { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
     // Again on each return, which also catches a change made in the phone's own settings
@@ -288,6 +289,9 @@ private fun SettingsScreen() {
             }
         }
 
+        Segmented(Tabs, Tabs[tab], { it }, role = Role.Tab, background = Navy) { tab = Tabs.indexOf(it) }
+
+        if (tab == 0) {
         Section("Where") {
             AirportChooser(airport, home, farKm = farAirportKm(settings), enabled = !on) {
                 airport = it
@@ -299,24 +303,9 @@ private fun SettingsScreen() {
 
         Section("When to warn") {
             SettingLabel("Lead time", "How long before an aircraft passes Home the Alert comes.")
-            Row(
-                Modifier.fillMaxWidth().background(Night, RoundedCornerShape(14.dp)).padding(4.dp).selectableGroup(),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                for (min in Tuning.LEAD_TIMES_MIN) {
-                    val chosen = settings.leadTimeMin == min
-                    Box(
-                        Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
-                            .background(if (chosen) Cream else Color.Transparent)
-                            .selectable(selected = chosen, onClick = { change(settings.copy(leadTimeMin = min)) },
-                                role = Role.RadioButton),
-                        Alignment.Center,
-                    ) {
-                        Text(if (min == Tuning.LEAD_TIMES_MIN.last()) "Up to $min min" else "$min min",
-                            color = if (chosen) Night else Cream, fontWeight = if (chosen) FontWeight.SemiBold else null,
-                            style = MaterialTheme.typography.labelLarge)
-                    }
-                }
+            Segmented(Tuning.LEAD_TIMES_MIN, settings.leadTimeMin,
+                { if (it == Tuning.LEAD_TIMES_MIN.last()) "Up to $it min" else "$it min" }) {
+                change(settings.copy(leadTimeMin = it))
             }
             SettingLabel("Range: ${"%.1f".format(settings.rangeKm)} km", "How close to Home an aircraft's path must come.")
             StepSlider(settings.rangeKm, Tuning.RANGES_KM, Tuning.RANGE_STEP_KM) { change(settings.copy(rangeKm = it)) }
@@ -341,7 +330,7 @@ private fun SettingsScreen() {
                 saveDetails(context, details)
             }
         }
-
+        } else {
         Section("Quiet hours", "Each day between these times the app stops completely: no Alerts, and no data" +
             " or battery used. It starts again by itself when they end.") {
             SwitchRow("Quiet hours", quiet) { changeQuiet(it, quietFrom, quietUntil) }
@@ -388,6 +377,7 @@ private fun SettingsScreen() {
                     " account's API page.", style = small, color = muted)
             }
         }
+        }
         if (warnFr24) AlertDialog(
             onDismissRequest = { warnFr24 = false },
             title = { Text("Flightradar24 is a paid plan") },
@@ -416,6 +406,48 @@ private fun SettingsScreen() {
             Text("For whoever set up the app: when Alerts said aircraft would pass Home, and when they did, to tune" +
                 " the timing.", style = small, color = muted)
         }
+    }
+}
+
+/** The settings screen's tabs, below the status card. */
+private val Tabs = listOf("Alerts", "Data & Quiet hours")
+
+/**
+ * A row of [options] with one [chosen], as the design canvas draws Lead time. [role]: what each option is to TalkBack.
+ */
+@Composable
+private fun <T> Segmented(
+    options: List<T>, chosen: T, label: (T) -> String, role: Role = Role.RadioButton, background: Color = Night,
+    onChoose: (T) -> Unit,
+) = Row(
+    Modifier.fillMaxWidth().background(background, RoundedCornerShape(14.dp)).padding(4.dp).selectableGroup(),
+    horizontalArrangement = Arrangement.spacedBy(4.dp),
+) {
+    for (option in options) {
+        val selected = option == chosen
+        Box(
+            Modifier.weight(1f).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+                .background(if (selected) Cream else Color.Transparent)
+                .selectable(selected = selected, onClick = { onChoose(option) }, role = role),
+            Alignment.Center,
+        ) {
+            Text(label(option), color = if (selected) Night else Cream,
+                fontWeight = if (selected) FontWeight.SemiBold else null, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/**
+ * How long ago data came, [ms] before now, in steps a glance can take in: just now, then 1, 5, 10, 20 and 30
+ * minutes, then hours. Not a count of seconds.
+ */
+fun receivedAgo(ms: Long): String {
+    val min = ms / 60_000
+    return when {
+        min < 1 -> "just now"
+        min < 60 -> "${listOf(1, 5, 10, 20, 30).last { it <= min }} min ago"
+        min < 120 -> "1 hour ago"
+        else -> "${min / 60} hours ago"
     }
 }
 
@@ -460,7 +492,7 @@ private fun StatusLine(on: Boolean, quiet: QuietHours?) {
     val problem = Watching.problem
     val received = Watching.lastData.let {
         if (it == 0L) "No data yet."
-        else "Data received ${DateUtils.getRelativeTimeSpanString(it, time, DateUtils.SECOND_IN_MILLIS)}."
+        else "Data received ${receivedAgo(time - it)}."
     }
     val blocked = on && !canShowAlerts(context)  // read each tick, so it clears on return from the phone's settings
     // A headline and what follows it; wrong: in the error colour, as something stops the Alerts
