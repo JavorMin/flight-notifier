@@ -35,13 +35,17 @@ You pick an **Airport**, set your **Home**, and choose a **Lead time** of 5, 10 
 
 ## 📱 Screenshots
 
-All taken on an Android 16 emulator against live London Gatwick traffic. The Alert is a real easyJet Landing from Budapest.
+Taken on Android 16 emulators. The lock screen and the Alert are live London Gatwick traffic: a real easyJet Landing from Budapest.
+
+### On a phone
+
+The settings sit on two tabs under the status card: **Alerts** for where and when to warn, **Data & Quiet hours** for when the app rests and where its data comes from.
 
 <table>
   <tr>
     <td align="center" width="25%"><img src="docs/images/lock-screen.png" alt="Alert on the lock screen" width="200"></td>
     <td align="center" width="25%"><img src="docs/images/alert.png" alt="The Alert expanded in the notification shade" width="200"></td>
-    <td align="center" width="25%"><img src="docs/images/status.png" alt="Settings: status, Airport and Home" width="200"></td>
+    <td align="center" width="25%"><img src="docs/images/status.png" alt="Settings: status card, the two tabs, Airport and Home" width="200"></td>
     <td align="center" width="25%"><img src="docs/images/when-to-warn.png" alt="Settings: Lead time, Range and Ceiling" width="200"></td>
   </tr>
   <tr>
@@ -51,16 +55,33 @@ All taken on an Android 16 emulator against live London Gatwick traffic. The Ale
     <td align="center"><b>When to warn</b><br><sub>Lead time, Range and Ceiling</sub></td>
   </tr>
   <tr>
-    <td align="center"><img src="docs/images/details.png" alt="Settings: details shown in the Alert, Quiet hours, Wi-Fi only" width="200"></td>
+    <td align="center"><img src="docs/images/details.png" alt="Alerts tab: Landings and Takeoffs, and the details shown in the Alert" width="200"></td>
+    <td align="center"><img src="docs/images/data-tab.png" alt="Data and Quiet hours tab: Quiet hours and Wi-Fi only" width="200"></td>
     <td align="center"><img src="docs/images/airport-search.png" alt="Searching the bundled airport list" width="200"></td>
     <td align="center"><img src="docs/images/map-picker.png" alt="Picking Home on an OpenStreetMap map" width="200"></td>
-    <td></td>
   </tr>
   <tr>
-    <td align="center"><b>Your choice of details</b><br><sub>Plus Quiet hours and Wi-Fi only</sub></td>
+    <td align="center"><b>Your choice of details</b><br><sub>Landings, Takeoffs and what each Alert shows</sub></td>
+    <td align="center"><b>Data & Quiet hours</b><br><sub>Quiet hours, Wi-Fi only and the Data source</sub></td>
     <td align="center"><b>6,146 airports</b><br><sub>Search by name, city or code, or list those nearest you</sub></td>
     <td align="center"><b>Home three ways</b><br><sub>GPS, address, or a pin on the map</sub></td>
-    <td></td>
+  </tr>
+</table>
+
+### On a tablet
+
+The same cards, tabs and colours, arranged for the bigger screen. Held sideways, the status card sits in its own pane beside the settings and stays in view while you scroll; held upright, the phone's single column is centred at a readable width.
+
+<table>
+  <tr>
+    <td align="center" width="40%"><img src="docs/images/tablet-landscape.png" alt="Tablet held sideways: the status card beside the Alerts tab" width="340"></td>
+    <td align="center" width="40%"><img src="docs/images/tablet-landscape-data.png" alt="Tablet held sideways: the Data and Quiet hours tab" width="340"></td>
+    <td align="center" width="20%"><img src="docs/images/tablet-portrait.png" alt="Tablet held upright: one centred column" width="133"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Held sideways</b><br><sub>Status card beside the settings</sub></td>
+    <td align="center"><b>Each pane scrolls by itself</b><br><sub>Here on the Data & Quiet hours tab</sub></td>
+    <td align="center"><b>Held upright</b><br><sub>One centred column</sub></td>
   </tr>
 </table>
 
@@ -154,15 +175,15 @@ Measured by replaying 6.6 hours of recorded London Gatwick traffic through the p
 
 | | |
 |:--|:--|
-| ✅ Done | Alerts, prediction, notification, settings, airport search and nearest-airport suggestions, Home three ways, status line, diagnostic log, Android 6 to 17 |
+| ✅ Done | Alerts, prediction, notification, settings on two tabs, phone and tablet layouts, airport search and nearest-airport suggestions, Home three ways, status line, diagnostic log, Android 6 to 17 |
 | 🔄 In progress | A full day in the background on a real phone · Flightradar24 checks that need a paid key |
 | ⏳ Next | Validation at the resident's own Airport, and hand-over |
 
-Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 phone, against live traffic.
+Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 phone, against live traffic. The tablet layout was checked on a Pixel Tablet emulator, held both ways.
 
 ## 📥 Download and install
 
-1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk)** (12.5 MB, Android 6 or newer) from the [`apk/`](apk/) folder of this repository.
+1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk)** (12.7 MB, Android 6 or newer) from the [`apk/`](apk/) folder of this repository.
 2. Open it, and allow installs from this source when Android asks.
 3. In the app: allow notifications, set Home and the Airport, and turn Alerts on.
 4. Tap **Let it run in the background**, so Android doesn't stop the app while the screen is off.
@@ -202,7 +223,7 @@ Dependencies: Jetpack Compose (Material 3), `activity-compose` and `androidx.cor
 ## 🧪 Tests
 
 ```sh
-cd app && ./gradlew testDebugUnitTest      # 49 tests
+cd app && ./gradlew testDebugUnitTest      # 50 tests
 cd tools && python -m unittest              # 11 tests
 ```
 
@@ -215,6 +236,7 @@ cd tools && python -m unittest              # 11 tests
 | `AirportSuggestionsTest` | What the Airport chooser lists: the nearest Airports to Home or the phone, search results, when the list closes, and the km between two points |
 | `Fr24DataTest` | Parsing Flightradar24 answers |
 | `QuietHoursTest` | When Quiet hours end |
+| `ReceivedAgoTest` | How long ago data came, as the status line shows it: just now, then 1, 5, 10, 20 and 30 minutes, then hours |
 
 > [!TIP]
 > Recordings are kept out of git (about 100 MB a day), so `AccuracyTest` is skipped on a fresh clone. Make one with `python tools/recorder.py record 51.1481 -0.1903 EGKK` to run it.
@@ -241,7 +263,7 @@ app/                                  Android app (Gradle project)
     AlertEngine.kt                    Prediction and Alert rules; pure Kotlin, no Android
     DataSources.kt                    Free (adsb.lol + adsbdb) and Flightradar24
     WatchService.kt                   Foreground service: polls, runs the engine, shows the notification
-    MainActivity.kt                   Settings screen (Jetpack Compose)
+    MainActivity.kt                   Settings screen on two tabs, laid out for phones and tablets (Jetpack Compose)
     Home.kt                           Setting Home three ways, the shared "Use my location" flow, and the map picker
     Airports.kt                       The bundled airport list, its search, and the Airport chooser's suggestions
     DiagnosticLog.kt                  Predicted against actual Passes, exportable as text
