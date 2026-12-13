@@ -29,7 +29,7 @@ android {
         buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
     }
     dependenciesInfo {
-        includeInApk = false  // encrypted for Google Play only; F-Droid does not accept it
+        includeInApk = false  // encrypted for Google Play only, and the app is not there
     }
     buildFeatures {
         compose = true

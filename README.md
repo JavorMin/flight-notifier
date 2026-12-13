@@ -177,7 +177,7 @@ Measured by replaying 6.6 hours of recorded London Gatwick traffic through the p
 |:--|:--|
 | ✅ Done | Alerts, prediction, notification, settings on two tabs, phone and tablet layouts, airport search and nearest-airport suggestions, Home three ways, status line, diagnostic log, Android 6 to 17 |
 | 🔄 In progress | A full day in the background on a real phone · Flightradar24 checks that need a paid key |
-| ⏳ Next | Field tests at more airports, then F-Droid |
+| ⏳ Next | Field tests at more airports |
 
 Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 phone, against live traffic. The tablet layout was checked on a Pixel Tablet emulator, held both ways.
 
@@ -273,7 +273,6 @@ app/                                  Android app (Gradle project)
   src/main/assets/                    Airport list, Leaflet map page
   src/test/                           Unit tests
 apk/                                  The latest signed APK
-fastlane/metadata/                    F-Droid listing: descriptions, screenshots, changelogs
 docs/images/                          README images
 tools/                                Recording, replay and airport-list scripts
 ```
