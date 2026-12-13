@@ -1,0 +1,6 @@
+First public release.
+
+* Alerts 5, 10 or up to 15 minutes before a landing or takeoff passes over your home
+* Free aircraft data, no account or key needed
+* Quiet hours and a Wi-Fi only option
+* Layouts for phones and tablets

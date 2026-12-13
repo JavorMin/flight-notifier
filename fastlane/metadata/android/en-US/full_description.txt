@@ -1,0 +1,20 @@
+Living under a flight path means a loud aircraft every few minutes, with no warning. Flight Notifier watches the traffic of one airport and tells you, a chosen time ahead, when an aircraft landing or taking off will pass over your home: enough time to finish a sentence, close a window or pause the call.
+
+Pick an airport, set your home, and choose a lead time of 5, 10 or up to 15 minutes. The app runs in the background and puts one quiet, updating notification on your lock screen whenever an aircraft is coming.
+
+<b>What it does</b>
+
+* Landings and takeoffs at the airport you choose, each with its own switch
+* A countdown to the moment the aircraft is overhead, not to touchdown
+* Airline, origin, aircraft type, flight number and altitude in the alert
+* Range up to 5 km and ceiling from 300 to 3,000 m
+* Quiet hours that stop the app completely, and a Wi-Fi only option
+* 6,146 airports, searchable by name, city or code
+* Home set by GPS, by address or with a pin on the map
+
+<b>Good to know</b>
+
+* Aircraft positions come from adsb.lol, airlines and routes from adsbdb.com. Both are free and need no account. The map uses OpenStreetMap tiles.
+* Flightradar24 is an optional data source for people who have their own paid key. It is off by default.
+* After starting, the app needs 30 to 60 minutes of traffic before it can warn far ahead. Takeoffs come about a minute ahead.
+* Some phone brands stop background apps and need an extra battery setting. See dontkillmyapp.com.
