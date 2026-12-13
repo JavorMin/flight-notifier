@@ -1,17 +1,35 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application") version "9.4.1"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.20"
 }
 
+// The release key stays out of the repository. Without it, assembleRelease gives an unsigned APK.
+val signing = File(System.getProperty("user.home"), ".flight-notifier/signing.properties").takeIf { it.exists() }
+    ?.let { f -> Properties().apply { f.inputStream().use(::load) } to f.parentFile }
+
 android {
     namespace = "app.flightnotifier"
     compileSdk = 37
     defaultConfig {
-        applicationId = "app.flightnotifier"
+        applicationId = "io.github.javormin.flightnotifier"
         minSdk = 23
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1"
+        versionCode = 2
+        versionName = "0.2"
+    }
+    signing?.let { (key, folder) ->
+        signingConfigs.create("release") {
+            storeFile = File(folder, key.getProperty("storeFile"))
+            storePassword = key.getProperty("password")
+            keyAlias = key.getProperty("alias")
+            keyPassword = key.getProperty("password")
+        }
+        buildTypes.getByName("release").signingConfig = signingConfigs.getByName("release")
+    }
+    dependenciesInfo {
+        includeInApk = false  // encrypted for Google Play only; F-Droid does not accept it
     }
     buildFeatures {
         compose = true

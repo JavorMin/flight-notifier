@@ -19,7 +19,7 @@ import javax.net.ssl.TrustManagerFactory
 import kotlin.math.cos
 
 /** How the app names itself to the services it uses, as their terms ask. */
-const val USER_AGENT = "FlightNotifier (Android; personal use)"
+const val USER_AGENT = "FlightNotifier (Android)"
 
 /**
  * What is known of a flight: its airline, where a Landing came from and where a Takeoff is going. Null when not
