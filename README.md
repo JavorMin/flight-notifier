@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk"><img src="https://img.shields.io/badge/Download%20APK-v0.1-FCF1D0?style=for-the-badge&logo=android&logoColor=010736&labelColor=FCF1D0&color=22396F" alt="Download the APK" height="40"></a>
+  <a href="https://github.com/JavorMin/flight-notifier/releases/latest/download/FlightNotifier.apk"><img src="https://img.shields.io/badge/Download%20APK-v0.2-FCF1D0?style=for-the-badge&logo=android&logoColor=010736&labelColor=FCF1D0&color=22396F" alt="Download the APK" height="40"></a>
 </p>
 
 <p align="center">
@@ -177,13 +177,13 @@ Measured by replaying 6.6 hours of recorded London Gatwick traffic through the p
 |:--|:--|
 | ✅ Done | Alerts, prediction, notification, settings on two tabs, phone and tablet layouts, airport search and nearest-airport suggestions, Home three ways, status line, diagnostic log, Android 6 to 17 |
 | 🔄 In progress | A full day in the background on a real phone · Flightradar24 checks that need a paid key |
-| ⏳ Next | Validation at the resident's own Airport, and hand-over |
+| ⏳ Next | Field tests at more airports, then F-Droid |
 
 Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 phone, against live traffic. The tablet layout was checked on a Pixel Tablet emulator, held both ways.
 
 ## 📥 Download and install
 
-1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/raw/main/apk/FlightNotifier.apk)** (12.7 MB, Android 6 or newer) from the [`apk/`](apk/) folder of this repository.
+1. On the phone, download **[FlightNotifier.apk](https://github.com/JavorMin/flight-notifier/releases/latest/download/FlightNotifier.apk)** (9.2 MB, Android 6 or newer) from the [latest release](https://github.com/JavorMin/flight-notifier/releases/latest).
 2. Open it, and allow installs from this source when Android asks.
 3. In the app: allow notifications, set Home and the Airport, and turn Alerts on.
 4. Tap **Let it run in the background**, so Android doesn't stop the app while the screen is off.
@@ -191,7 +191,7 @@ Checked on emulators running Android 6, 12, 16 and 17 and on a real Android 11 p
 Some brands (Xiaomi, Huawei, Samsung, OnePlus) stop background apps anyway and need an extra battery setting: [dontkillmyapp.com](https://dontkillmyapp.com) has the steps per phone.
 
 > [!IMPORTANT]
-> This is a field-test build signed with a debug key. If a later build is signed with a different key, uninstall this one first.
+> Version 0.1 was a test build with another app ID and signing key. If you have it, uninstall it: version 0.2 installs beside it, not over it.
 
 ### Build it yourself
 
@@ -272,6 +272,7 @@ app/                                  Android app (Gradle project)
     Theme.kt                          The Midnight colours and IBM Plex type
   src/main/assets/                    Airport list, Leaflet map page
   src/test/                           Unit tests
+fastlane/metadata/                    F-Droid listing: descriptions, screenshots, changelogs
 docs/images/                          README images
 tools/                                Recording, replay and airport-list scripts
 ```
@@ -293,12 +294,16 @@ Exactly one is used at a time: they are never combined and never fall back to ea
 
 ## 🧩 Design decisions
 
-Two choices deviate from the original brief:
+Two choices shape the app:
 
 - **Countdown to the Pass, free data by default:** the countdown runs to the Pass over Home, not to touchdown, because that is when the noise comes. Free data is the default because Flightradar24 has no free live tier.
 - **Data sources never combined:** Flightradar24's terms forbid using its data to fill gaps in another source.
 
 Left out on purpose: flight history, a live map of aircraft, several Airports or Homes, other languages, a Play Store release, automatic fallback between Data sources, and iOS.
+
+## 📄 License
+
+[Apache License 2.0](LICENSE). The bundled data, map library and typeface keep their own licenses, listed below.
 
 ## 🙏 Credits
 
